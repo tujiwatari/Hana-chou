@@ -1,0 +1,1138 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>花と蝶</title><meta name="description" content="花と蝶。音楽に合わせて、花が咲いて散り、蝶が舞う。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07080a;color:#fafafa;font:16px system-ui,sans-serif;--gold:#f4ce89}canvas{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:pointer}
+header{position:fixed;top:max(22px,env(safe-area-inset-top));left:6%;right:6%;display:flex;align-items:center;gap:14px;text-shadow:0 1px 6px black;flex-wrap:wrap}
+h1{font:42px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;letter-spacing:6px;margin:0;letter-spacing:-1px;font-size:clamp(32px,9vw,42px)}small{font-size:13px;letter-spacing:2px}
+button,label{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:30px;background:#ffffff14;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;white-space:nowrap}
+button:hover,label:hover{background:#ffffff29}
+header button{margin-left:auto;background:#161719e6;border:1px solid #ffffff32;font-size:14px}
+main{position:fixed;width:min(92%,560px);bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:16px 20px;background:#101115f5;border:1px solid #ffffff32;box-shadow:0 8px 44px #0005;border-radius:24px;max-height:78dvh;overflow:auto}
+section{display:flex;align-items:center;gap:10px}
+#play{color:#17120d;background:var(--gold);font-weight:600;flex:1}
+#play:hover{background:#ffe1ad}label{flex:1;border:1px solid #ffffff25}
+input{accent-color:var(--gold);min-width:0;cursor:pointer}#seek{width:100%;margin:8px 0 12px;height:18px}
+#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}time{font:13px monospace;color:#ccc}
+footer{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:#ddd}#sense{flex:1;width:60px}
+#msg{font-size:14px;color:#ffcf9e}#msg:empty,.hide main,.hide header{display:none}
+svg{width:18px;height:18px;flex:none}label:focus-within{outline:2px solid white}label input{position:absolute;width:1px;height:1px;opacity:0}body.hide canvas{cursor:zoom-out}
+/* テーマ切り替え */
+#themes{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));z-index:4;display:flex;gap:2px;padding:3px;border:1px solid #ffffff2e;border-radius:22px;background:#0d0f1299;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);transition:opacity .5s,bottom .3s}
+#themes button{min-height:32px;padding:0 11px;font:12px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;letter-spacing:1.5px;color:#e9e2d4b8;background:transparent;border:1px solid transparent;border-radius:18px}
+#themes button[aria-pressed=true]{color:#f6efe2;border-color:#ffffff55;background:#ffffff14}
+body.sheetopen #themes{opacity:0;pointer-events:none}
+@media(max-width:640px){#themes{top:calc(max(22px,env(safe-area-inset-top)) + 62px);right:6%}}
+@media(max-width:340px){#themes{top:calc(max(22px,env(safe-area-inset-top)) + 102px)}}
+#mic{width:100%;margin-top:10px;border:1px solid #ffffff32}#mic[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#level{width:28%;height:6px;border-radius:9px;background:#ffffff29;overflow:hidden}#level i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+.sq{padding:0;width:46px;flex:none;font-size:17px}#loop{font-size:14px;padding:0 12px}
+/* 曲リスト */
+#sheet{position:fixed;inset:0;background:#0008;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.panel{width:min(100%,560px);max-height:80dvh;overflow:auto;background:#101115fa;border:1px solid #ffffff32;border-radius:24px 24px 0 0;padding:16px 16px max(20px,env(safe-area-inset-bottom));box-shadow:0 -8px 44px #0008}
+@media(min-width:600px){#sheet{align-items:center}.panel{border-radius:24px}}
+.phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.phead h2{font-size:18px;margin:0;font-weight:600}
+.panel h3{font-size:12px;letter-spacing:2px;color:#aaa;margin:14px 4px 6px;font-weight:500}
+.panel ul{list-style:none;margin:0;padding:0}
+.panel li{display:flex;gap:6px;margin:4px 0}
+.track{flex:1;justify-content:flex-start;border-radius:14px;text-align:left;min-width:0}
+.track .t{overflow:hidden;text-overflow:ellipsis;flex:1}.track .mark{width:18px;color:var(--gold);font-size:13px}
+.track .by{font-size:12px;color:#999}
+.track.on{background:#f4ce8922;border:1px solid #f4ce8966;color:var(--gold)}
+.del{width:44px;padding:0;flex:none;border-radius:14px;color:#bbb;font-size:20px}
+.empty{color:#888;font-size:14px;padding:8px 6px}
+#pick{width:100%;margin-top:14px;border:1px solid #ffffff25}
+@media(max-width:380px){main{padding:12px}button,label{padding:0 10px}.sq{padding:0;width:42px}}
+@media(max-width:510px){header{display:grid;grid-template-columns:1fr auto;gap:3px 4px}header button{grid-column:2;grid-row:1/3;padding:0 12px}}
+</style>
+<canvas aria-label="花と蝶。蝶をタップすると霧になって消える。ほかの場所のタップで操作パネルの表示切り替え"></canvas>
+<header><h1>花と蝶</h1><small>FLOWERS &amp; BUTTERFLIES</small></header>
+<main>
+<section><span id="name">月の雫  ·  Demo</span><time>0:00 / 0:24</time></section>
+<input type="range" aria-label="再生位置" id="seek" min="0" max="24" step=".01" value="0">
+<section>
+<button id="prev" class="sq" aria-label="前の曲"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+<button id="play">▶ 再生</button>
+<button id="next" class="sq" aria-label="次の曲"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
+<button id="loop" aria-label="くり返し：全曲">↻ 全曲</button>
+</section>
+<section style="margin-top:10px">
+<button id="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15V5l4-1v9"/><circle cx="16.5" cy="16" r="1.8"/><circle cx="20.5" cy="14" r="1.8"/></svg>曲リスト</button>
+<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>曲を選ぶ<input type="file" accept="audio/*,.mp3,.wav,.m4a" id="file"></label>
+</section>
+<button id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg><span>マイクで聴く</span><span id="level" hidden><i></i></span></button>
+<footer>感度<input id="sense" aria-label="感度" type="range" min=".2" max="2.4" value="1" step=".05"></footer>
+<div id="msg" role="status"></div></main>
+<div id="sheet" hidden role="dialog" aria-label="曲リスト"><div class="panel">
+<div class="phead"><h2>曲リスト</h2><button id="close" class="sq" aria-label="閉じる">×</button></div>
+<h3>専用の曲</h3><ul id="blist"></ul>
+<h3>履歴（最近かけた順）</h3><ul id="hlist"></ul>
+<button id="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>ファイルから曲を選ぶ</button>
+</div></div>
+<nav id="themes" aria-label="テーマ"><button data-theme="normal" aria-pressed="true">ノーマル</button><button data-theme="poinsettia" aria-pressed="false">ポインセチア</button><button data-theme="sakura" aria-pressed="false">桜</button></nav>
+<noscript>このページをSafariで開いてください。</noscript>
+<script>
+
+/* ===== プレイヤー部分（prototype v2 と 花と蝶 で共通） ===== */
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d');
+const play=$('#play'),seek=$('#seek'),msg=$('#msg');
+const clock=x=>{x=Number.isFinite(x)?x:0;return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')};
+
+// 専用の再生ファイル（audio/ フォルダ）
+const BUILTINS=[
+ {key:'b:moon',title:'月の雫',by:'Demo',src:'audio/moon.wav'},
+ {key:'b:tech',title:'テクノハウス試作',by:'自作',src:'audio/techhouse_trial_v1.mp3'},
+ {key:'b:hana',title:'花びらのオルゴール',by:'自作',src:'audio/hanabira_musicbox.mp3'},
+ {key:'b:yoi', title:'宵闇のアンビエント',by:'自作',src:'audio/yoiyami_ambient.mp3'},
+];
+const HISTORY_MAX=20;
+
+const player=new Audio();
+player.preload='auto';player.setAttribute('playsinline','');
+let pcm=null,id=0,src=false,track=null;     // src: 再生中か / track: 曲の長さが分かっているか
+let current=null;                          // 今の曲 {key,title,...}
+let history=[];                            // 履歴（新しい順）
+let loopMode='all';                        // 'all'=全曲くり返し / 'one'=1曲くり返し
+let objURL=null,session=null;
+
+/* ---------- 履歴（IndexedDB に音声データを保存） ---------- */
+let dbp=null;
+function db(){
+ if(dbp)return dbp;
+ dbp=new Promise((res,rej)=>{
+  if(!window.indexedDB)return rej(new Error('no idb'));
+  const r=indexedDB.open('drift-tracks',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'key'});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+ });
+ return dbp;
+}
+async function tx(mode,fn){
+ const d=await db();
+ return new Promise((res,rej)=>{
+  const t=d.transaction('tracks',mode),s=t.objectStore('tracks'),out=fn(s);
+  t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);
+  t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
+ });
+}
+async function loadHistory(){
+ try{history=(await tx('readonly',s=>s.getAll()))||[]}catch{history=[]}
+ history.sort((a,b)=>b.lastPlayed-a.lastPlayed);
+ renderList();
+}
+async function saveHistory(item){
+ try{
+  await tx('readwrite',s=>s.put(item));
+  // 上限を超えたら古いものから消す
+  const all=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.lastPlayed-a.lastPlayed);
+  for(const old of all.slice(HISTORY_MAX))await tx('readwrite',s=>s.delete(old.key));
+ }catch(e){
+  msg.textContent='履歴を保存できませんでした（空き容量不足など）。再生はこのまま続けます。';
+ }
+ await loadHistory();
+}
+async function removeHistory(key){
+ try{await tx('readwrite',s=>s.delete(key))}catch{}
+ await loadHistory();
+}
+
+/* ---------- 曲リストの表示 ---------- */
+const playlist=()=>[...BUILTINS,...history.map(h=>({key:h.key,title:h.name,by:'履歴',hist:h}))];
+function renderList(){
+ const fill=(el,items,empty)=>{
+  el.innerHTML='';
+  if(!items.length){const li=document.createElement('li');li.className='empty';li.textContent=empty;el.appendChild(li);return}
+  for(const it of items){
+   const li=document.createElement('li');
+   const b=document.createElement('button');b.className='track';b.dataset.key=it.key;
+   const on=current&&current.key===it.key;if(on)b.classList.add('on');
+   const mark=document.createElement('span');mark.className='mark';mark.textContent=on?(src?'♪':'❚❚'):'';
+   const t=document.createElement('span');t.className='t';t.textContent=it.title;
+   const by=document.createElement('span');by.className='by';by.textContent=it.by||'';
+   b.append(mark,t,by);
+   b.onclick=()=>{loadTrack(it,true);closeSheet()};
+   li.appendChild(b);
+   if(it.hist){
+    const x=document.createElement('button');x.className='del';x.setAttribute('aria-label',it.title+' を履歴から削除');x.textContent='×';
+    x.onclick=()=>removeHistory(it.key);li.appendChild(x);
+   }
+   el.appendChild(li);
+  }
+ };
+ fill($('#blist'),BUILTINS,'');
+ fill($('#hlist'),history.map(h=>({key:h.key,title:h.name,by:'',hist:h})),'まだありません。曲を選ぶと、ここに残ります。');
+}
+const sheet=$('#sheet');
+function openSheet(){renderList();sheet.hidden=false;document.body.classList.add('sheetopen')}
+function closeSheet(){sheet.hidden=true;document.body.classList.remove('sheetopen')}
+$('#list').onclick=openSheet;
+$('#close').onclick=closeSheet;
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+
+/* ---------- 音の解析（元の方式：22050Hz で読み込んで PCM から帯域を出す） ---------- */
+async function analyse(getBytes,seq){
+ try{
+  const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,22050);
+  if(seq===id&&!session)msg.textContent='音を読み込み中…';
+  const bytes=await getBytes();
+  if(seq!==id)return;
+  const b=await ctx.decodeAudioData(bytes);
+  if(seq===id){pcm=b.getChannelData(0);if(msg.textContent==='音を読み込み中…')msg.textContent=''}
+ }catch{if(seq===id&&!session)msg.textContent='音を解析できません。MP3かWAVを試してください。'}
+}
+function bands(samples,time){
+ let low=0,wide=0,lo=0,mid=0,hi=0;
+ const end=Math.floor(time*22050)+96;
+ for(let i=end-1024;i<end;i++){
+  const x=samples[i]||0;low+=.045*(x-low);wide+=.43*(x-wide);
+  lo+=low*low;mid+=(wide-low)**2;hi+=(x-wide)**2;
+ }
+ const gain=+$('#sense').value;
+ return [lo*9,mid*22,hi*180].map(v=>{const x=Math.sqrt(v/1024)*gain;return x/Math.pow(1+x**4,.25)});
+}
+
+/* ---------- 再生 ---------- */
+function run(){
+ endMic();
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ const seq=id;if(!msg.textContent.startsWith('履歴'))msg.textContent='';
+ if(player.error)player.load();
+ player.play().catch(()=>{if(id===seq&&!session&&player.paused)msg.textContent='再生をもう一度押してください。音が出なければSafariで開いてください。'});
+}
+function loadTrack(item,autoplay){
+ id++;const seq=id;
+ endMic();player.pause();src=false;pcm=null;track=null;
+ if(objURL){URL.revokeObjectURL(objURL);objURL=null}
+ current=item;
+ let getBytes;
+ if(item.hist){
+  const blob=item.hist.blob;objURL=URL.createObjectURL(blob);player.src=objURL;
+  getBytes=()=>blob.arrayBuffer();
+  item.hist.lastPlayed=Date.now();saveHistory(item.hist);
+ }else{
+  player.src=item.src;getBytes=async()=>(await fetch(item.src)).arrayBuffer();
+ }
+ $('#name').textContent=item.title+(item.by?'  ·  '+item.by:'');
+ seek.value=0;$('time').textContent='0:00 / 0:00';
+ renderList();
+ if(autoplay)run();
+ analyse(getBytes,seq);
+}
+function step(dir){
+ const list=playlist();let i=list.findIndex(t=>current&&t.key===current.key);
+ if(i<0)i=0;else i=(i+dir+list.length)%list.length;
+ loadTrack(list[i],true);
+}
+$('#prev').onclick=()=>step(-1);
+$('#next').onclick=()=>step(1);
+player.onloadedmetadata=()=>{if(Number.isFinite(player.duration)){track=player;seek.max=player.duration}};
+player.onplaying=()=>{src=true;play.textContent='Ⅱ 一時停止';renderList()};
+player.onpause=()=>{src=false;play.textContent='▶ 再生';renderList()};
+player.onerror=()=>{if(current)msg.textContent='音源を読み込めません。再読み込みするか、MP3・WAVを選んでください。'};
+player.onended=()=>{
+ if(loopMode==='one'){player.currentTime=0;run()}
+ else step(1);   // 全曲くり返し：最後の曲の次は最初へ
+};
+play.onclick=()=>{if(session){endMic();run();return} player.paused?run():player.pause()};
+// くり返しの切り替え
+function showLoop(){$('#loop').textContent=loopMode==='all'?'↻ 全曲':'↻ 1曲';$('#loop').setAttribute('aria-label',loopMode==='all'?'くり返し：全曲':'くり返し：1曲')}
+$('#loop').onclick=()=>{loopMode=loopMode==='all'?'one':'all';showLoop();try{localStorage.setItem('drift-loop',loopMode)}catch{}};
+try{if(localStorage.getItem('drift-loop')==='one')loopMode='one'}catch{}
+showLoop();
+
+// ファイルから曲を選ぶ → 履歴に保存
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ await loadHistory();
+ const key='h:'+f.name+'|'+f.size+'|'+(f.lastModified||0);
+ const item={key,name:f.name.replace(/\.[^.]+$/,''),blob:f,size:f.size,type:f.type,lastPlayed:Date.now()};
+ const i=history.findIndex(h=>h.key===key);if(i>=0)history[i]=item;else history.unshift(item);
+ loadTrack({key,title:item.name,by:'履歴',hist:item},true);
+ saveHistory(item);
+};
+seek.oninput=()=>{if(track)player.currentTime=+seek.value};
+
+/* ---------- マイク ---------- */
+const mic=$('#mic'),meter=$('#level i');
+function release(stream){stream?.getTracks().forEach(t=>t.stop())}
+function endMic(note=''){
+ const old=session;if(!old)return;
+ session=null;release(old.stream);old.input?.disconnect();old.ctx?.close().catch(()=>{});
+ try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
+ mic.setAttribute('aria-pressed','false');$('#mic span').textContent='マイクで聴く';
+ $('#level').hidden=true;seek.disabled=false;msg.textContent=note;
+}
+mic.onclick=async()=>{
+ if(session)return endMic();
+ if(!navigator.mediaDevices?.getUserMedia){msg.textContent='Safariなどのブラウザで開いてください。';return}
+ player.pause();src=false;seek.disabled=true;
+ const live=session={};msg.textContent='マイクの使用を許可してください。';
+ $('#mic span').textContent='キャンセル';
+ try{
+ // iPhone では録音向けのセッションにしてからマイクを開く
+ try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
+ const ctx=live.ctx=new (window.AudioContext||window.webkitAudioContext)();
+ ctx.resume().catch(()=>{});
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+ if(session!==live){release(stream);return}
+ live.stream=stream;
+ const t=stream.getAudioTracks()[0];
+ t.onended=()=>{if(session===live)endMic('マイクが停止しました。もう一度お試しください。')};
+ if(document.hidden)return endMic();
+ const input=live.input=ctx.createMediaStreamSource(stream),fft=ctx.createAnalyser();
+ fft.fftSize=2048;fft.smoothingTimeConstant=.52;
+ live.data=new Float32Array(fft.frequencyBinCount);input.connect(fft);
+ live.fft=fft;
+ mic.setAttribute('aria-pressed','true');$('#mic span').textContent='マイクを停止';$('#level').hidden=false;
+ msg.textContent='周囲の音に反応中。録音・送信はしません。';
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ setTimeout(()=>{if(session===live&&ctx.state!=='running')endMic('マイクを開始できません。もう一度タップしてください。')},2500);
+ }catch(e){if(session===live)endMic(e.name==='NotAllowedError'?'Safariのサイト設定でマイクを許可してください。':'マイクを使用できません。ほかのアプリを閉じて再度お試しください。')}
+};
+window.addEventListener('pagehide',()=>endMic());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endMic('画面を離れたためマイクを停止しました。')});
+function micBands(live){
+ const {fft,data,ctx}=live;fft.getFloatFrequencyData(data);
+ const hz=ctx.sampleRate/fft.fftSize;
+ function energy(a,b){
+  let peak=-120;
+  for(let i=Math.ceil(a/hz);i<Math.min(data.length,b/hz);i++)peak=Math.max(peak,data[i]);
+  return Math.min(1,Math.max(0,(peak+82)/55)**1.6*Number($('#sense').value))
+ }
+ const values=[energy(45,180),energy(180,1600),energy(2500,8500)];
+ meter.style.transform='scaleX('+Math.max(...values)+')';return values
+}
+onkeydown=e=>{if(e.key==='Escape'){closeSheet();document.body.classList.remove('hide')}};
+
+// 起動：最初の専用曲をセット（再生はしない）
+$('#pick').onclick=()=>$('#file').click();
+loadHistory().then(()=>loadTrack(BUILTINS[0],false));
+
+
+
+
+/* ===== テーマ：ノーマル／ポインセチア／桜 ===== */
+const THEMES=['normal','poinsettia','sakura'];
+let theme='normal', themeTo=null, themeFade=1, themeSwitched=false;
+try{const s=localStorage.getItem('hana-theme'); if(THEMES.includes(s))theme=s}catch{}
+
+const POI={green:'#9cc78a',greenTint:'rgba(118,168,98,.14)',red:'#e0524f',redTint:'rgba(214,48,52,.22)',cy:'#d9e06a',cyFill:'rgba(214,222,96,.55)',cyCore:'#e8b83a'};
+const SAK={line:'#fde3ea', tint:'rgba(250,212,224,.94)', base:'rgba(250,218,228,.55)', vein:'#f4aec3', core:'#f3a3ba', stamen:'#fbd9e3', petal:'#fde0e8', petalTint:'rgba(250,214,225,.95)'};
+const ICE=['#e3f1fb','#d3e9f8','#eef7fd'];
+
+function themeKind(k){
+ if(theme==='sakura')return 1;
+ if(theme==='poinsettia')return k===1?0:k;
+ return k;
+}
+
+/* ポインセチアの苞：細長い先のとがった形 */
+function bract(q,L,Wd){
+ q.beginPath();q.moveTo(0,0);
+ q.bezierCurveTo(Wd*.55,-L*.10, Wd*1.05,-L*.42, Wd*.62,-L*.70);
+ q.quadraticCurveTo(Wd*.40,-L*.86, 0,-L*1.02);
+ q.quadraticCurveTo(-Wd*.40,-L*.86, -Wd*.62,-L*.70);
+ q.bezierCurveTo(-Wd*1.05,-L*.42, -Wd*.55,-L*.10, 0,0);
+ q.closePath();
+}
+function drawPoinsettia(q,f,R,o,pulse){
+ const n=f.n, lw=1.35*US;
+ q.lineJoin='round';q.lineCap='round';
+ const Lo=(.30+.70*o)*pulse, Wo=.55+.45*o;
+ for(let k=0;k<n;k++){
+  if(f.mask&&f.mask[k])continue;
+  q.save();q.rotate(k*TAU/n + (1-o)*.35);
+  const len=R*1.0*Lo, wid=R*.40*Wo;
+  bract(q,len,wid);
+  q.fillStyle='#0e1013';q.fill();q.fillStyle=POI.greenTint;q.fill();
+  q.strokeStyle=POI.green;q.lineWidth=lw;q.stroke();
+  q.globalAlpha*=.6;q.lineWidth=lw*.55;
+  q.beginPath();q.moveTo(0,-len*.06);q.quadraticCurveTo(0,-len*.5,0,-len*.92);q.stroke();
+  for(const s of [-1,1])for(const kk of [.28,.44,.60,.74]){q.beginPath();q.moveTo(0,-len*kk);q.quadraticCurveTo(wid*.35*s,-len*(kk+.05),wid*.55*s,-len*(kk+.14));q.stroke()}
+  q.globalAlpha/=.6;
+  q.restore();
+ }
+ const io=clamp((o-.2)/.8,0,1);
+ q.save();q.rotate(Math.PI/n);
+ for(let k=0;k<n;k++){
+  if(f.mask&&f.mask[8+k])continue;
+  q.save();q.rotate(k*TAU/n - (1-io)*.5);
+  const len=R*.66*(.25+.75*io)*pulse, wid=R*.34*(.45+.55*io);
+  bract(q,len,wid);
+  q.fillStyle='#0e1013';q.fill();q.fillStyle=POI.redTint;q.fill();
+  q.strokeStyle=POI.red;q.lineWidth=lw*.95;q.stroke();
+  q.globalAlpha*=.55;q.lineWidth=lw*.5;
+  q.beginPath();q.moveTo(0,-len*.08);q.lineTo(0,-len*.88);q.stroke();
+  for(const s of [-1,1])for(const kk of [.35,.55]){q.beginPath();q.moveTo(0,-len*kk);q.quadraticCurveTo(wid*.3*s,-len*(kk+.05),wid*.5*s,-len*(kk+.13));q.stroke()}
+  q.globalAlpha/=.55;
+  q.restore();
+ }
+ q.restore();
+ const so=clamp((o-.45)/.55,0,1);
+ if(so>0){
+  q.globalAlpha*=so;
+  const m=5;
+  for(let k=0;k<m;k++){
+   const a=k*TAU/m+f.seed, d=R*.075*(.5+.5*so);
+   q.fillStyle=POI.cyFill;q.strokeStyle=POI.cy;q.lineWidth=lw*.7;
+   q.beginPath();q.arc(Math.cos(a)*d,Math.sin(a)*d,R*.032,0,TAU);q.fill();q.stroke();
+  }
+  q.fillStyle=POI.cyCore;q.beginPath();q.arc(0,0,R*.02,0,TAU);q.fill();
+  q.globalAlpha/=so;
+ }
+}
+function drawSakuraFlower(q,f,R,o,pulse){
+ const n=5, lw=1.35*US;
+ const L=(.28+.72*o)*pulse, Wd=.42+.58*o;
+ q.lineJoin='round';q.lineCap='round';
+ // 一重咲き：花びら5枚だけ（内側の段は描かない）
+ for(let k=0;k<n;k++){
+  if(f.mask&&f.mask[k])continue;
+  q.save();q.rotate(k*TAU/n + (1-o)*.35);
+  const len=R*1.0*L, wid=R*.50*Wd;
+  petalSakura(q,len,wid);
+  q.fillStyle=SAK.base;q.fill();
+  q.fillStyle=SAK.tint;q.fill();
+  q.strokeStyle=SAK.line;q.lineWidth=lw;q.stroke();
+  // 付け根から少し濃い桜色のにじみ
+  const cg=q.createRadialGradient(0,0,0,0,0,len*.55);
+  cg.addColorStop(0,'rgba(236,128,162,.42)');cg.addColorStop(1,'rgba(240,150,178,0)');
+  q.save();q.clip();q.fillStyle=cg;q.fillRect(-wid*1.2,-len*1.1,wid*2.4,len*1.2);q.restore();
+  q.globalAlpha*=.5;q.lineWidth=lw*.5;q.strokeStyle=SAK.vein;
+  q.beginPath();q.moveTo(0,-len*.08);q.quadraticCurveTo(wid*.04,-len*.5,0,-len*.84);q.stroke();
+  for(const sd of [-1,1])for(const kk of [.36,.56]){q.beginPath();q.moveTo(0,-len*kk);q.quadraticCurveTo(wid*.35*sd,-len*(kk+.07),wid*.58*sd,-len*(kk+.17));q.stroke()}
+  q.globalAlpha/=.5;
+  q.restore();
+ }
+ const so=clamp((o-.45)/.55,0,1);
+ if(so>0){
+  q.globalAlpha*=so;
+  // 中心：少し濃い桜色の輪と、淡い桜色のしべ
+  q.fillStyle='rgba(238,140,170,.30)';q.beginPath();q.arc(0,0,R*.11,0,TAU);q.fill();
+  const m=12;
+  for(let k=0;k<m;k++){
+   const a=k*TAU/m+f.seed+(k%2)*.1, len=R*(.17+.06*(k%3)/2)*(.6+.4*so);
+   q.strokeStyle=SAK.core;q.lineWidth=.85*US;
+   q.beginPath();q.moveTo(0,0);q.quadraticCurveTo(Math.cos(a)*len*.5-Math.sin(a)*len*.12,Math.sin(a)*len*.5+Math.cos(a)*len*.12,Math.cos(a)*len,Math.sin(a)*len);q.stroke();
+   q.fillStyle=SAK.stamen;q.beginPath();q.ellipse(Math.cos(a)*len,Math.sin(a)*len,R*.02,R*.012,a,0,TAU);q.fill();
+  }
+  q.strokeStyle=SAK.core;q.lineWidth=1.1*US;q.beginPath();q.arc(0,0,R*.04,0,TAU);q.stroke();
+  q.fillStyle='#f6c3d2';q.beginPath();q.arc(0,0,R*.018,0,TAU);q.fill();
+  q.globalAlpha/=so;
+ }
+}
+function drawThemeBud(q,R,k,f){
+ const col=theme==='poinsettia'?POI.green:SAK.line, bl=R*(.34+.14*k), bw=R*(.13+.04*k);
+ q.strokeStyle=col;q.lineWidth=1.3*US;q.lineCap='round';
+ if(theme==='poinsettia'){ // 緑の苞に包まれたつぼみ、先に赤い気配
+  q.fillStyle=POI.greenTint;
+ }
+ for(const a of [-.5,.5]){q.save();q.rotate(a);q.beginPath();q.moveTo(0,bl*.2);q.quadraticCurveTo(-bw*1.1,-bl*.25,-bw*.2,-bl*.9);q.stroke();q.restore()}
+ q.beginPath();q.moveTo(0,bl*.15);q.lineTo(0,bl*.7);q.stroke();
+ q.beginPath();q.moveTo(0,bl*.2);
+ q.bezierCurveTo(-bw*1.2,-bl*.1,-bw*.9,-bl*.85,0,-bl);
+ q.bezierCurveTo(bw*.9,-bl*.85,bw*1.2,-bl*.1,0,bl*.2);
+ if(theme==='poinsettia'){q.fillStyle='rgba(150,60,60,.18)';q.fill()}
+ else {q.fillStyle=SAK.tint;q.fill()}
+ q.stroke();
+ q.beginPath();q.moveTo(0,bl*.1);q.quadraticCurveTo(bw*.25,-bl*.4,0,-bl*.92);q.stroke();
+}
+
+/* 雪の結晶：6回対称、枝分かれ。蝶と同じくらいの大きさ */
+/* 雪の結晶 その2：六角板の中心から、先が幅広の板になった腕が伸びる星形板（stellar plate） */
+function drawSnowPlate(b){
+ const s=b.s*US*2.35, R=33*s;
+ const flut=.93+.07*Math.cos(b.flap);
+ const spark=clamp(high,0,1);
+ g.save();g.translate(b.x,b.y);g.rotate((b.spin||0)+Math.PI/6);g.scale(flut,flut);
+ g.strokeStyle=ICE[0];g.fillStyle='rgba(227,241,251,.10)';g.lineCap='round';g.lineJoin='round';
+ const base=g.globalAlpha;
+ g.globalAlpha=base*(.8+.2*spark);
+ const hex=(r,rot=0)=>{g.beginPath();for(let k=0;k<6;k++){const a=k*TAU/6-Math.PI/2+rot;const x=Math.cos(a)*r,y=Math.sin(a)*r;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()};
+ const lw=1.15*US*1.15;
+ for(let k=0;k<6;k++){
+  g.save();g.rotate(k*TAU/6);
+  // 腕：付け根は細く、先へ向かって広がる
+  const w0=R*.075, w1=R*.15, y0=-R*.22, y1=-R*.66;
+  g.beginPath();g.moveTo(-w0,y0);g.lineTo(-w1,y1);g.lineTo(w1,y1);g.lineTo(w0,y0);g.closePath();
+  g.lineWidth=lw*.9;g.fill();g.stroke();
+  // 先の板：幅広の六角形
+  const cy=-R*.80, pr=R*.24;
+  g.save();g.translate(0,cy);
+  g.beginPath();g.moveTo(0,-pr*1.05);g.lineTo(pr*.95,-pr*.42);g.lineTo(pr*.95,pr*.50);g.lineTo(0,pr*.98);g.lineTo(-pr*.95,pr*.50);g.lineTo(-pr*.95,-pr*.42);g.closePath();
+  g.lineWidth=lw;g.fill();g.stroke();
+  g.globalAlpha*=.55;g.lineWidth=lw*.6;
+  g.beginPath();g.moveTo(0,-pr*.62);g.lineTo(pr*.55,-pr*.24);g.lineTo(pr*.55,pr*.30);g.lineTo(0,pr*.58);g.lineTo(-pr*.55,pr*.30);g.lineTo(-pr*.55,-pr*.24);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(0,pr*.9);g.lineTo(0,-pr*.2);g.stroke();
+  g.globalAlpha/=.55;
+  g.restore();
+  // 腕の中の筋
+  g.globalAlpha*=.5;g.lineWidth=lw*.55;g.beginPath();g.moveTo(0,y0-R*.02);g.lineTo(0,y1+R*.02);g.stroke();g.globalAlpha/=.5;
+  g.restore();
+ }
+ // 中心の六角板と内側の模様
+ hex(R*.30);g.lineWidth=lw;g.fill();g.stroke();
+ g.globalAlpha*=.6;hex(R*.18);g.lineWidth=lw*.65;g.stroke();
+ g.lineWidth=lw*.55;g.beginPath();
+ for(let k=0;k<6;k++){const a=k*TAU/6-Math.PI/2;g.moveTo(0,0);g.lineTo(Math.cos(a)*R*.18,Math.sin(a)*R*.18)}
+ g.stroke();g.globalAlpha/=.6;
+ g.globalAlpha=base;
+ g.restore();
+}
+function drawSnowflake(b){
+ if(snowPlate(b))return drawSnowPlate(b);
+ const s=b.s*US*2.35, R=33*s;
+ const flut=.93+.07*Math.cos(b.flap);
+ const spark=clamp(high,0,1);
+ q_=g;
+ g.save();g.translate(b.x,b.y);g.rotate(b.spin||0);g.scale(flut,flut);
+ g.strokeStyle=ICE[0];g.lineCap='round';g.lineJoin='round';
+ const base=g.globalAlpha;
+ g.globalAlpha=base*(.8+.2*spark);
+ for(let k=0;k<6;k++){
+  g.save();g.rotate(k*TAU/6);
+  g.lineWidth=1.25*US*1.15;
+  g.beginPath();g.moveTo(0,0);g.lineTo(0,-R);g.stroke();
+  g.lineWidth=1.0*US*1.15;
+  for(const [t,l] of [[.42,.32],[.64,.26],[.82,.16]]){
+   const y=-R*t, L=R*l, ang=.6;
+   for(const sd of [-1,1]){g.beginPath();g.moveTo(0,y);g.lineTo(Math.sin(ang)*L*sd,y-Math.cos(ang)*L);g.stroke()}
+  }
+  const d=R*.09;
+  g.lineWidth=1.0*US*1.15;
+  g.beginPath();g.moveTo(0,-R-d*.2);g.lineTo(d*.55,-R+d*.8);g.lineTo(0,-R+d*1.7);g.lineTo(-d*.55,-R+d*.8);g.closePath();g.stroke();
+  g.restore();
+ }
+ g.lineWidth=1.15*US*1.15;
+ g.beginPath();
+ for(let k=0;k<6;k++){const a=k*TAU/6-Math.PI/2;const x=Math.cos(a)*R*.13,y=Math.sin(a)*R*.13;k?g.lineTo(x,y):g.moveTo(x,y)}
+ g.closePath();g.stroke();
+ g.globalAlpha=base;
+ g.restore();
+}
+let q_;
+
+/* モンシロチョウ：白と淡い黄色、小さな黒い点 */
+function drawCabbage(b){
+ const s=b.s*US*2.35*1.0;
+ const yellow=b.kind===2;
+ const wing=yellow?'#fff8cf':'#ffffff', fill=yellow?'rgba(255,244,170,.74)':'rgba(255,255,255,.80)';
+ const under=yellow?'rgba(90,84,50,.35)':'rgba(60,60,64,.35)';
+ const spot='#2b2d31';
+ const fore=Math.cos(b.flap), hind=Math.cos(b.flap-.7);
+ const sxF=Math.sign(fore||1)*(.14+.86*Math.abs(fore));
+ const sxH=Math.sign(hind||1)*(.14+.86*Math.abs(hind));
+ const q=g;
+ q.save();q.translate(b.x,b.y);q.rotate(b.ang);
+ q.lineJoin='round';q.lineCap='round';
+ q.shadowColor=yellow?'rgba(255,246,190,.55)':'rgba(255,255,255,.6)';q.shadowBlur=5*US*1.15;
+ for(const side of [-1,1]){
+  q.save();q.scale(side*sxF,1);
+  // 前翅：先が少し角ばった丸みのある三角
+  q.beginPath();q.moveTo(1.2*s,-1.5*s);
+  q.bezierCurveTo(4*s,-9*s,12*s,-21*s,22*s,-24*s);
+  q.bezierCurveTo(27*s,-25.5*s,30*s,-22*s,29.5*s,-17*s);
+  q.bezierCurveTo(29*s,-11*s,24*s,-5*s,17*s,-2*s);
+  q.bezierCurveTo(11*s,.3*s,4*s,.6*s,1.2*s,-1.5*s);q.closePath();
+  q.fillStyle=under;q.fill();q.fillStyle=fill;q.fill();
+  q.strokeStyle=wing;q.lineWidth=1.2*US*1.15;q.stroke();
+  // 前翅の先の黒い縁
+  q.save();q.clip();
+  q.fillStyle=spot;q.globalAlpha*=yellow?.55:.8;
+  q.beginPath();q.moveTo(21.5*s,-26*s);q.lineTo(32*s,-26*s);q.lineTo(32*s,-18.5*s);
+  q.bezierCurveTo(29*s,-19.5*s,26.5*s,-21*s,24.5*s,-22.5*s);q.bezierCurveTo(23*s,-23.6*s,22*s,-24.8*s,21.5*s,-26*s);q.closePath();q.fill();
+  q.restore();
+  // 黒い点
+  q.fillStyle=spot;q.globalAlpha*=yellow?.6:.9;
+  q.beginPath();q.ellipse(18.5*s,-11.5*s,2.1*s,2.5*s,.5,0,TAU);q.fill();
+  q.globalAlpha/=yellow?.6:.9;
+  q.globalAlpha*=.4;q.strokeStyle=wing;q.lineWidth=.7*US*1.15;q.beginPath();
+  q.moveTo(2*s,-2*s);q.quadraticCurveTo(11*s,-11*s,23*s,-22*s);
+  q.moveTo(2*s,-1.5*s);q.quadraticCurveTo(15*s,-8*s,28*s,-15*s);
+  q.stroke();q.globalAlpha/=.4;
+  q.restore();
+  q.save();q.scale(side*sxH,1);
+  // 後翅：丸い
+  q.beginPath();q.moveTo(1.2*s,.3*s);
+  q.bezierCurveTo(8*s,-.3*s,18*s,.5*s,21.5*s,6.5*s);
+  q.bezierCurveTo(25*s,12.5*s,21*s,20.5*s,14*s,21.5*s);
+  q.bezierCurveTo(7.5*s,22.3*s,3*s,16.5*s,2*s,9.5*s);
+  q.bezierCurveTo(1.5*s,5.5*s,1.2*s,2.5*s,1.2*s,.3*s);q.closePath();
+  q.fillStyle=under;q.fill();q.fillStyle=fill;q.fill();
+  q.strokeStyle=wing;q.lineWidth=1.2*US*1.15;q.stroke();
+  q.fillStyle=spot;q.globalAlpha*=yellow?.6:.85;q.beginPath();q.ellipse(20.8*s,6.2*s,1.5*s,1.9*s,.3,0,TAU);q.fill();q.globalAlpha/=yellow?.6:.85;
+  q.globalAlpha*=.4;q.strokeStyle=wing;q.lineWidth=.7*US*1.15;q.beginPath();
+  q.moveTo(2*s,2*s);q.quadraticCurveTo(11*s,8*s,19*s,16*s);
+  q.moveTo(2*s,2*s);q.quadraticCurveTo(8*s,11*s,11*s,20*s);
+  q.stroke();q.globalAlpha/=.4;
+  q.restore();
+ }
+ q.strokeStyle=wing;q.fillStyle='#0e1013';q.lineWidth=1.05*US*1.15;
+ q.beginPath();q.moveTo(0,-8*s);q.bezierCurveTo(1.5*s,-6*s,1.4*s,8*s,0,14*s);q.bezierCurveTo(-1.4*s,8*s,-1.5*s,-6*s,0,-8*s);q.closePath();q.fill();
+ q.fillStyle=yellow?'rgba(255,244,170,.85)':'rgba(255,255,255,.9)';q.fill();q.stroke();
+ q.fillStyle=wing;
+ q.beginPath();q.arc(0,-9.6*s,1.7*s,0,TAU);q.stroke();
+ q.lineWidth=.8*US*1.15;
+ q.beginPath();q.moveTo(-.5*s,-11*s);q.bezierCurveTo(-1.5*s,-15*s,-3.5*s,-18*s,-6.5*s,-19.5*s);
+ q.moveTo(.5*s,-11*s);q.bezierCurveTo(1.5*s,-15*s,3.5*s,-18*s,6.5*s,-19.5*s);q.stroke();
+ q.beginPath();q.arc(-6.5*s,-19.5*s,.8*s,0,TAU);q.arc(6.5*s,-19.5*s,.8*s,0,TAU);q.fill();
+ q.restore();
+}
+
+/* テーマの切り替え：今あるものを薄く消してから、新しいテーマで咲き直す */
+function requestTheme(t){
+ if(!THEMES.includes(t))return;
+ if(t===theme && !themeTo){syncThemeUI();return}
+ if(t===themeTo)return;
+ themeTo=t;
+ syncThemeUI();
+}
+function applyThemeSwitch(){
+ theme=themeTo; themeTo=null; themeSwitched=true;
+ try{localStorage.setItem('hana-theme',theme)}catch{}
+ petals=[]; mist=[]; respawns=[];
+ for(const f of flowers){
+  f.state='rest'; f.t=-rand(0,.9)-(f.i%3)*.35; f.open=0; f.alpha=0; f.mask=null; f.depth=1; f.tx=undefined; f.ty=undefined;
+  f.kind=themeKind(f.kind); f.n=petalCount(f.kind);
+ }
+ for(const b of butterflies){b.born=0; if(b.spin===undefined){b.spin=rand(TAU); b.spinV=rand(.18,.42)*(Math.random()<.5?-1:1)}}
+ syncThemeUI();
+}
+function syncThemeUI(){
+ const cur=themeTo||theme;
+ document.querySelectorAll('#themes button').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.theme===cur?'true':'false'));
+}
+
+/* ===== 花と蝶の描画（v2：細い線画・ボタニカル） ===== */
+let w,h,S=1,US=1,DPR=1;
+function size(){
+ DPR=Math.min(2,devicePixelRatio||1);
+ w=innerWidth;h=innerHeight;
+ if(typeof updateDensity==='function')updateDensity();c.width=Math.round(w*DPR);c.height=Math.round(h*DPR);g.setTransform(DPR,0,0,DPR,0,0);
+ S=Math.min(w,h*0.62)/390; US=Math.min(w,h*0.62)/720;   // US：見本A（720幅）の寸法を合わせる倍率
+ buildSprites();placeFlowers();
+}
+const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+const TAU=Math.PI*2;
+const easeOut=x=>1-Math.pow(1-x,3);
+const easeIO=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+function makeCanvas(px,py,fn){const o=document.createElement('canvas');o.width=px;o.height=py;const q=o.getContext('2d');fn(q,px,py);return o}
+let bg;
+function buildSprites(){
+ // 見本Aと同じ、墨色の紙の背景
+ bg=makeCanvas(Math.max(2,Math.round(w/2)),Math.max(2,Math.round(h/2)),(q,W,H)=>{
+  q.fillStyle='#0d0f12';q.fillRect(0,0,W,H);
+  let r=q.createRadialGradient(W*.5,H*.44,0,W*.5,H*.44,Math.max(W,H)*.66);
+  r.addColorStop(0,'#1a1d22');r.addColorStop(1,'#090a0c');q.fillStyle=r;q.fillRect(0,0,W,H);
+  const im=q.getImageData(0,0,W,H),d=im.data;
+  for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*14;d[i]+=n;d[i+1]+=n;d[i+2]+=n}
+  q.putImageData(im,0,0);
+ });
+}
+
+/* --- 線画の色（見本A） --- */
+const A_PAL=[
+ {line:'#f3e9d6', tint:'rgba(243,233,214,.07)', core:'#f1d59a'},   // アイボリー
+ {line:'#f2c3d0', tint:'rgba(242,195,208,.08)', core:'#f1d59a'},   // 淡い桜
+ {line:'#c9d6f2', tint:'rgba(201,214,242,.08)', core:'#f1d59a'},   // 淡い青
+];
+const petalCount=k=>k===2?6:5;
+
+/* 花びらの形（付け根が原点、先が -y） */
+function petalPointed(q,L,Wd,asym=0){
+ const a=asym;
+ q.beginPath();q.moveTo(0,0);
+ q.bezierCurveTo(Wd*(.95+a), -L*.12, Wd*(1.02+a), -L*.62, Wd*(.10+a*.5), -L*.96);
+ q.quadraticCurveTo(0, -L*1.03, -Wd*.10, -L*.965);
+ q.bezierCurveTo(-Wd*(1.00-a*.6), -L*.66, -Wd*(.90-a*.6), -L*.14, 0, 0);
+ q.closePath();
+}
+function petalSakura(q,L,Wd){
+ q.beginPath();q.moveTo(0,0);
+ q.bezierCurveTo(Wd*.9,-L*.10, Wd*1.02,-L*.64, Wd*.36,-L*.95);
+ q.bezierCurveTo(Wd*.24,-L*.905, Wd*.14,-L*.885, 0,-L*.885);
+ q.bezierCurveTo(-Wd*.14,-L*.885, -Wd*.24,-L*.905, -Wd*.36,-L*.95);
+ q.bezierCurveTo(-Wd*1.02,-L*.64, -Wd*.9,-L*.10, 0,0);
+ q.closePath();
+}
+
+function drawBud(q,R,k,f){
+ if(theme!=='normal')return drawThemeBud(q,R,k,f);
+ const col=A_PAL[f.kind].line, bl=R*(.34+.14*k), bw=R*(.13+.04*k);
+ q.strokeStyle=col;q.lineWidth=1.3*US;q.lineCap='round';
+ for(const a of [-.5,.5]){q.save();q.rotate(a);q.beginPath();q.moveTo(0,bl*.2);q.quadraticCurveTo(-bw*1.1,-bl*.25,-bw*.2,-bl*.9);q.stroke();q.restore()}
+ q.beginPath();q.moveTo(0,bl*.15);q.lineTo(0,bl*.7);q.stroke();
+ q.beginPath();q.moveTo(0,bl*.2);
+ q.bezierCurveTo(-bw*1.2,-bl*.1,-bw*.9,-bl*.85,0,-bl);
+ q.bezierCurveTo(bw*.9,-bl*.85,bw*1.2,-bl*.1,0,bl*.2);q.stroke();
+ q.beginPath();q.moveTo(0,bl*.1);q.quadraticCurveTo(bw*.25,-bl*.4,0,-bl*.92);q.stroke();
+}
+
+function drawLineFlower(q,f,R,o,pulse){
+ if(theme==='poinsettia')return drawPoinsettia(q,f,R,o,pulse);
+ if(theme==='sakura')return drawSakuraFlower(q,f,R,o,pulse);
+ const P=A_PAL[f.kind], n=f.n, lw=1.35*US;
+ const L=(.28+.72*o)*pulse, Wd=.42+.58*o;
+ q.lineJoin='round';q.lineCap='round';
+ // 外側
+ for(let k=0;k<n;k++){
+  if(f.mask&&f.mask[k])continue;
+  q.save();q.rotate(k*TAU/n + (1-o)*.35);
+  const len=R*(f.kind===2?.98:.92)*L, wid=R*(f.kind===2?.34:.46)*Wd;
+  if(f.kind===1)petalSakura(q,len,wid); else petalPointed(q,len,wid,f.asym[k]);
+  q.fillStyle=P.tint;q.fill();q.strokeStyle=P.line;q.lineWidth=lw;q.stroke();
+  q.globalAlpha*=.55;q.lineWidth=lw*.55;
+  q.beginPath();q.moveTo(0,-len*.08);q.quadraticCurveTo(wid*.04,-len*.5,0,-len*.86);q.stroke();
+  for(const s of [-1,1])for(const kk of [.34,.55,.72]){q.beginPath();q.moveTo(0,-len*kk);q.quadraticCurveTo(wid*.35*s,-len*(kk+.07),wid*.6*s,-len*(kk+.18));q.stroke()}
+  q.globalAlpha/=.55;
+  q.restore();
+ }
+ // 内側（半ピッチずらして重ねる）
+ const io=clamp((o-.2)/.8,0,1);
+ q.save();q.rotate(Math.PI/n);
+ for(let k=0;k<n;k++){
+  if(f.mask&&f.mask[8+k])continue;
+  q.save();q.rotate(k*TAU/n - (1-io)*.5);
+  const len=R*.64*(.25+.75*io)*pulse, wid=R*.36*(.4+.6*io);
+  petalPointed(q,len,wid,-f.asym[k+8]*.8);
+  q.fillStyle='#0e1013';q.fill();          // 後ろの線を隠す（背景と同じ墨色。透明度は花全体にかける）
+  q.fillStyle=P.tint;q.fill();
+  q.strokeStyle=P.line;q.lineWidth=lw*.9;q.stroke();
+  q.globalAlpha*=.5;q.lineWidth=lw*.5;q.beginPath();q.moveTo(0,-len*.1);q.quadraticCurveTo(wid*.05,-len*.5,0,-len*.85);q.stroke();q.globalAlpha/=.5;
+  q.restore();
+ }
+ q.restore();
+ // おしべ
+ const so=clamp((o-.45)/.55,0,1);
+ if(so>0){
+  q.globalAlpha*=so;
+  const m=f.kind===2?14:11;
+  for(let k=0;k<m;k++){
+   const a=k*TAU/m+f.seed+(k%2)*.12, len=R*(.16+.07*(k%3)/2)*(.6+.4*so);
+   q.strokeStyle=P.line;q.lineWidth=.9*US;
+   q.beginPath();q.moveTo(0,0);q.quadraticCurveTo(Math.cos(a)*len*.5-Math.sin(a)*len*.12,Math.sin(a)*len*.5+Math.cos(a)*len*.12,Math.cos(a)*len,Math.sin(a)*len);q.stroke();
+   q.fillStyle=P.core;q.beginPath();q.ellipse(Math.cos(a)*len,Math.sin(a)*len,R*.022,R*.013,a,0,TAU);q.fill();
+  }
+  q.strokeStyle=P.core;q.lineWidth=1.1*US;q.beginPath();q.arc(0,0,R*.045,0,TAU);q.stroke();
+  q.globalAlpha/=so;
+ }
+}
+
+/* 花を1枚の透明レイヤーに描いてから重ねる：線が交差しても灰色にならず、重なりも不透明度で自然に薄くなる */
+let layer=null,lq=null;
+function ensureLayer(){
+ const W=c.width,H=c.height;
+ if(!layer||layer.width!==W||layer.height!==H){layer=document.createElement('canvas');layer.width=W;layer.height=H;lq=layer.getContext('2d')}
+}
+
+/* --- 花の配置：画面全体に散らし、重なりを避ける --- */
+let bornSeq=0;
+let flowers=[], petals=[], sparks=[], mist=[], butterflies=[], respawns=[];
+let NF=6, MAX_ACTIVE=4, MAXPETALS=120, BFLY_MAX=5, densityF=1;
+// 画面の広さに応じて花の数を増やす。縦長のスマホ画面（と横向きでもスマホサイズ）は必ず1のまま＝今までと同じ
+function updateDensity(){
+ if(!w||!h)return;
+ let f=1;
+ if(w>h && Math.min(w,h)>=600){
+  const base=Math.min(w,h*.62);
+  const k=(w*h)/(base*base);            // 花の大きさで測った画面の広さ（縦長720×1280で約1.78）
+  f=clamp(k/(1280/720),1,2.6);
+ }
+ densityF=f;
+ MAX_ACTIVE=Math.round(4*f);
+ NF=MAX_ACTIVE+2;
+ MAXPETALS=Math.round(120*f);
+ BFLY_MAX=Math.round(5*Math.min(f,1.6));
+}
+const ANCH=[[.25,.17],[.74,.25],[.30,.50],[.76,.62],[.24,.82],[.66,.88]];
+function flowerR(f){return Math.min(w,h*.62)*.19*f.sc}
+function flowerGeom(f){return {x:f.sx*w,y:f.sy*h,R:flowerR(f)}}
+function isActive(f){return f.state==='bloom'||f.state==='hold'||f.state==='scatter'||f.state==='gone'}
+// 候補地とほかの花の「すき間」（ピクセル、負なら重なり）
+function clearance(x,y,R,self){
+ let m=1e9;
+ for(const o of flowers){
+  if(o===self||o.state==='rest')continue;
+  const ox=(o.tx??o.sx)*w, oy=(o.ty??o.sy)*h;
+  m=Math.min(m,Math.hypot(ox-x,oy-y)-(flowerR(o)+R)*1.02);
+ }
+ return m;
+}
+function freeSpot(f){
+ const R=flowerR(f);
+ let best=null,bd=-1e9;
+ for(let k=0;k<60;k++){
+  const x=rand(.15,.85)*w, y=rand(.11,.90)*h;
+  const d=clearance(x,y,R,f);
+  if(d>bd){bd=d;best=[x/w,y/h]}
+  if(d>R*.25)break;
+ }
+ return best;
+}
+function newFlower(i){
+ const f={i};
+ f.sc=rand(.80,1.08); f.rot=rand(TAU); f.seed=rand(TAU); f.kind=i%3; f.kind=themeKind(f.kind); f.n=petalCount(f.kind);
+ if(i<ANCH.length){const s=ANCH[i]; f.sx=s[0];f.sy=s[1]}else{f.sx=rand(.15,.85);f.sy=rand(.11,.90)}
+ f.state='rest';f.t=-rand(0,3)-i*.6; f.open=0; f.alpha=1; f.pulse=0; f.mask=null; f.depth=1; f.holdLen=rand(3.2,6.5);
+ f.asym=Array.from({length:16},()=>rand(-.12,.12));
+ return f;
+}
+function placeFlowers(){
+ if(!flowers.length){
+  for(let i=0;i<NF;i++)flowers.push(newFlower(i));
+  // 最初から2つ咲いている状態に
+  for(const i of [0,3]){const f=flowers[i];f.state='hold';f.t=rand(0,2);f.open=1;f.born=++bornSeq}
+  flowers[1].state='wait';flowers[1].t=-.8;
+ }
+ // 画面が広くなって花を増やすとき：休みの状態で足す（咲くのは順番に）
+ while(flowers.length<NF){const f=newFlower(flowers.length);f.t=-rand(0,1.5);flowers.push(f)}
+ // 画面が狭くなったとき：休み中の余分な花だけ外す。咲いている花はそのまま散るまで残す
+ for(let i=flowers.length-1;i>=NF;i--){if(flowers[i].state==='rest')flowers.splice(i,1)}
+}
+size();onresize=size;
+
+function releasePetals(f){
+ const {x,y,R}=flowerGeom(f);
+ f.mask={};
+ const n=f.n;
+ for(let L=0;L<1;L++)for(let k=0;k<n;k++){
+  if(petals.length>=MAXPETALS)break;
+  const a=f.rot+L*Math.PI/n+k*TAU/n+(1-f.open)*.0;
+  const len=R*(L?.5:.8)*(theme==='sakura'?.86:1), wid=R*(L?.2:.32)*(theme==='sakura'?1.3:1);
+  const d=len*.5;
+  petals.push({inner:!!L,x:x+Math.sin(a)*d,y:y-Math.cos(a)*d,kind:f.kind,len,wid,
+   rot:a+rand(-.3,.3),vr:rand(-1.2,1.2),vx:Math.sin(a)*rand(8,26),vy:-Math.cos(a)*rand(4,18)+rand(4,10),
+   flip:rand(TAU),vf:rand(1.2,2.6),life:1,delay:rand(0,.5)+L*.3,age:0,seed:rand(TAU),depth:f.depth});
+  f.mask[L*8+k]=true;
+ }
+}
+
+/* --- 蝶（見本A：細い輪郭と翅脈） --- */
+function drawButterfly(b){
+ const s=b.s*US*2.35;
+ const cols=['#f3e9d6','#f2c3d0','#c9d6f2'];const col=cols[b.kind];
+ const fore=Math.cos(b.flap), hind=Math.cos(b.flap-.7);
+ const sxF=Math.sign(fore||1)*(.16+.84*Math.abs(fore));
+ const sxH=Math.sign(hind||1)*(.16+.84*Math.abs(hind));
+ const q=g;
+ q.save();q.translate(b.x,b.y);q.rotate(b.ang);
+ q.lineJoin='round';q.lineCap='round';
+ for(const side of [-1,1]){
+  q.save();q.scale(side*sxF,1);
+  q.beginPath();q.moveTo(1.5*s,-2*s);
+  q.bezierCurveTo(6*s,-12*s,16*s,-24*s,27*s,-24*s);
+  q.bezierCurveTo(34*s,-24*s,36*s,-18*s,32.5*s,-13*s);
+  q.bezierCurveTo(29*s,-8*s,24*s,-4*s,18*s,-1.5*s);
+  q.bezierCurveTo(12*s,.8*s,5*s,1*s,1.5*s,-2*s);q.closePath();
+  q.fillStyle='rgba(243,233,214,.05)';q.fill();
+  q.strokeStyle=col;q.lineWidth=1.25*US*1.15;q.stroke();
+  q.globalAlpha*=.45;q.lineWidth=.7*US*1.15;
+  q.beginPath();q.moveTo(4*s,-3*s);q.bezierCurveTo(9*s,-10*s,17*s,-20*s,26*s,-20.6*s);q.bezierCurveTo(31*s,-20.6*s,32.5*s,-17.5*s,30*s,-14*s);q.stroke();
+  q.globalAlpha/=.45;q.globalAlpha*=.7;q.lineWidth=.75*US*1.15;
+  q.beginPath();
+  q.moveTo(2*s,-2*s);q.quadraticCurveTo(12*s,-12*s,25*s,-22*s);
+  q.moveTo(2*s,-2*s);q.quadraticCurveTo(16*s,-12*s,32*s,-19*s);
+  q.moveTo(2*s,-2*s);q.quadraticCurveTo(18*s,-8*s,33.5*s,-14.5*s);
+  q.moveTo(2*s,-1.5*s);q.quadraticCurveTo(14*s,-3*s,24*s,-4.5*s);
+  q.moveTo(15*s,-14.5*s);q.quadraticCurveTo(18*s,-12*s,20*s,-9.5*s);
+  q.moveTo(20*s,-17*s);q.quadraticCurveTo(23*s,-15.5*s,26*s,-15.5*s);
+  q.stroke();
+  q.globalAlpha/=.7;q.lineWidth=.9*US*1.15;
+  q.beginPath();q.arc(25*s,-16*s,2.6*s,0,TAU);q.stroke();
+  q.globalAlpha*=.6;q.beginPath();q.arc(25*s,-16*s,1.1*s,0,TAU);q.stroke();q.globalAlpha/=.6;
+  q.restore();
+  q.save();q.scale(side*sxH,1);
+  q.beginPath();q.moveTo(1.5*s,.5*s);
+  q.bezierCurveTo(8*s,0*s,18*s,1*s,22*s,6*s);
+  q.bezierCurveTo(26*s,11*s,24*s,18*s,19*s,21*s);
+  q.bezierCurveTo(16.5*s,22.5*s,15*s,22*s,14*s,21*s);
+  q.bezierCurveTo(12*s,24.5*s,9*s,24*s,8.5*s,21.5*s);
+  q.bezierCurveTo(5*s,22*s,3.5*s,18*s,3.5*s,14*s);
+  q.bezierCurveTo(2.2*s,9*s,1.6*s,4*s,1.5*s,.5*s);q.closePath();
+  q.fillStyle='rgba(243,233,214,.05)';q.fill();
+  q.strokeStyle=col;q.lineWidth=1.25*US*1.15;q.stroke();
+  q.globalAlpha*=.7;q.lineWidth=.75*US*1.15;q.beginPath();
+  q.moveTo(2*s,1.5*s);q.quadraticCurveTo(11*s,6*s,20*s,9*s);
+  q.moveTo(2*s,2*s);q.quadraticCurveTo(12*s,10*s,20.5*s,17*s);
+  q.moveTo(2*s,2.5*s);q.quadraticCurveTo(8*s,12*s,10*s,22*s);
+  q.moveTo(2*s,2*s);q.quadraticCurveTo(14*s,8*s,22.5*s,13*s);
+  q.stroke();q.globalAlpha/=.7;
+  q.lineWidth=.9*US*1.15;q.beginPath();q.arc(16*s,14*s,2.2*s,0,TAU);q.stroke();
+  q.restore();
+ }
+ q.strokeStyle=col;q.fillStyle=col;q.lineWidth=1.1*US*1.15;
+ q.beginPath();q.moveTo(0,-9*s);q.bezierCurveTo(1.7*s,-7*s,1.6*s,8*s,0,15*s);q.bezierCurveTo(-1.6*s,8*s,-1.7*s,-7*s,0,-9*s);q.closePath();q.stroke();
+ q.globalAlpha*=.6;q.lineWidth=.6*US*1.15;q.beginPath();for(const y of [-4,0,4,8]){q.moveTo(-1.3*s,y*s);q.lineTo(1.3*s,y*s)}q.stroke();q.globalAlpha/=.6;
+ q.beginPath();q.arc(0,-10.8*s,1.9*s,0,TAU);q.stroke();
+ q.lineWidth=.8*US*1.15;
+ q.beginPath();q.moveTo(-.5*s,-12*s);q.bezierCurveTo(-1.5*s,-17*s,-4*s,-21*s,-8*s,-22.5*s);
+ q.moveTo(.5*s,-12*s);q.bezierCurveTo(1.5*s,-17*s,4*s,-21*s,8*s,-22.5*s);q.stroke();
+ q.beginPath();q.arc(-8*s,-22.5*s,.8*s,0,TAU);q.arc(8*s,-22.5*s,.8*s,0,TAU);q.fill();
+ q.restore();
+}
+function snowPlate(b){return Math.sin((b.seed||0)*12.9898+(b.s||1)*78.233)>0}
+function initSpin(b){b.spin=b.seed;b.spinV=.18+.24*((Math.sin(b.seed*7.3)+1)/2)*(Math.sin(b.seed*3.1)<0?-1:1)}
+function spawnButterfly(x,y,kind){
+ if(butterflies.length>=BFLY_MAX+1)return;
+ butterflies.push({x:x??rand(.1,.9)*w,y:y??rand(.1,.8)*h,vx:rand(-20,20),vy:rand(-20,20),ang:0,flap:rand(TAU),
+  fs:rand(8.5,11.5),s:rand(.85,1.2),kind:kind??Math.floor(rand(3)),seed:rand(TAU),tx:rand(.1,.9)*w,ty:rand(.1,.85)*h,retarget:rand(1,3),born:0,curl:Math.random()<.5?-1:1});
+ if(butterflies.length)initSpin(butterflies[butterflies.length-1]);
+}
+// タップした蝶：線画に合わせて、細い波紋の線と、花粉のような細い線・点にほどける
+function dissolve(b){
+ const s=b.s*US*2.35;
+ mist.push({type:'ring',x:b.x,y:b.y,r:6*s*.4,vr:70*S,life:1,decay:.55,kind:b.kind,lw:1.2});
+ mist.push({type:'ring',x:b.x,y:b.y,r:2*s*.4,vr:46*S,life:1,decay:.42,kind:b.kind,lw:.8,delay:.18});
+ const n=34;
+ for(let i=0;i<n;i++){
+  const a=rand(TAU),r=rand(0,18)*s*.5, sp=rand(30,110)*S;
+  mist.push({type:Math.random()<.55?'dash':'dot',x:b.x+Math.cos(a)*r,y:b.y+Math.sin(a)*r,
+   vx:Math.cos(a)*sp+b.vx*.25,vy:Math.sin(a)*sp+b.vy*.25-rand(4,18)*S,
+   a:a,len:rand(4,11)*S,life:1,decay:rand(.45,.8),kind:b.kind,sw:rand(2,5),ph:rand(TAU)});
+ }
+ butterflies.splice(butterflies.indexOf(b),1);
+ respawns.push({t:rand(3,6),kind:b.kind});
+}
+
+/* --- 音への反応の状態 --- */
+let bass=0,mid=0,high=0,energy=0,last=0,simT=0,prevHigh=0,beatCool=0;
+let renderClock=null;
+
+function currentBands(){
+ if(session?.fft)return micBands(session);
+ if(renderClock!==null)return pcm?bands(pcm,renderClock):[0,0,0];
+ if(src&&pcm)return bands(pcm,player.currentTime);
+ return [0,0,0];
+}
+
+function update(dt){
+ if(themeTo){
+  themeFade-=dt/0.8;
+  if(themeFade<=0){themeFade=0;applyThemeSwitch()}
+ }else if(themeFade<1){themeFade=Math.min(1,themeFade+dt/0.9)}
+ const [l,m,u]=currentBands();
+ bass+=(l-bass)*Math.min(1,dt*(l>bass?22:5));
+ mid+=(m-mid)*Math.min(1,dt*8);
+ high+=(u-high)*Math.min(1,dt*12);
+ const e=(l+m+u)/3;
+ energy+=(e-energy)*Math.min(1,dt*2);
+ const speed=.45+1.1*energy;
+ const sdt=dt*speed;
+ simT+=sdt;
+ beatCool-=dt;
+ const beat = l>.42 && l>bass*1.08 && beatCool<=0;
+ if(beat)beatCool=.22;
+
+ for(const f of flowers){if(f.tx!==undefined){f.sx+=(f.tx-f.sx)*Math.min(1,sdt*1.2);f.sy+=(f.ty-f.sy)*Math.min(1,sdt*1.2)}}
+
+ // 花の一生：休み → つぼみ → 咲く → 咲いたまま → 散る（花びらが離れ、残りが薄くなる） → 休み
+ let active=flowers.filter(f=>isActive(f)||f.state==='wait').length;
+ for(const f of flowers){
+  f.pulse+=((beat?1:0)-f.pulse)*Math.min(1,dt*(beat?30:4));
+  if(f.state==='rest'){
+   f.t+=sdt;
+   if(f.t>=1.2 && active<MAX_ACTIVE){
+    const sp=freeSpot(f); f.sx=sp[0];f.sy=sp[1];f.tx=undefined;f.ty=undefined;
+    f.kind=(f.kind+1+Math.floor(rand(2)))%3; f.kind=themeKind(f.kind); f.n=petalCount(f.kind); f.rot=rand(TAU); f.sc=rand(.80,1.08);
+    f.state='wait';f.t=0;f.open=0;f.mask=null;f.alpha=1;
+   }
+   continue;
+  }
+  f.t+=sdt*(f.state==='bloom'?1+bass*.8:1);
+  if(f.state==='wait'){ if(f.t>=1.6){f.state='bloom';f.t=0;f.born=++bornSeq;active++} }
+  else if(f.state==='bloom'){f.open=easeIO(clamp(f.t/3.6,0,1));if(f.t>=3.6){f.state='hold';f.t=0;f.open=1}}
+  else if(f.state==='hold'){f.open=1; if(f.t>=f.holdLen+f.sc || (beat&&f.t>=f.holdLen*.6&&Math.random()<.25)){f.state='scatter';f.t=0;f.holdLen=rand(3.2,6.5);releasePetals(f)}}
+  else if(f.state==='scatter'){f.alpha=Math.pow(1-clamp(f.t/2.2,0,1),1.3); if(f.t>=2.2){f.state='rest';f.t=0;f.alpha=0;active--;
+   if(flowers.length>NF&&flowers.indexOf(f)>=NF)flowers.splice(flowers.indexOf(f),1)}}
+ }
+ // 奥行き：あとに咲いた花を手前に。重なっている奥の花は線を薄くして、線がうるさくならないように
+ const order=flowers.filter(f=>f.state!=='rest').sort((a,b)=>(a.born||0)-(b.born||0));
+ for(const f of flowers)f.depthT=1;
+ for(let i=0;i<order.length;i++){
+  const a=order[i]; if(!isActive(a)&&a.state!=='wait')continue;
+  let target=1;
+  for(let j=i+1;j<order.length;j++){
+   const b=order[j];
+   const d=Math.hypot((a.sx-b.sx)*w,(a.sy-b.sy)*h);
+   if(d<(flowerR(a)+flowerR(b))*.98){target=Math.min(target,.38)}
+  }
+  a.depthT=target;
+ }
+ for(const f of flowers){if(f.depthT!==undefined)f.depth+=(f.depthT-f.depth)*Math.min(1,dt*3)}
+
+ // 舞う花びら
+ for(const p of petals){
+  p.age+=sdt;
+  if(p.age<p.delay)continue;
+  p.vy+=22*sdt; p.vy=Math.min(p.vy,34+mid*30);
+  p.vx+=(Math.sin(simT*1.3+p.seed)*18 + mid*40*Math.sin(simT*2.1+p.seed))*sdt;
+  p.vx*=Math.pow(.6,sdt);
+  p.x+=p.vx*sdt*(1+mid*.6);p.y+=p.vy*sdt;
+  p.rot+=p.vr*sdt;p.flip+=p.vf*sdt;
+  if(p.age>p.delay+3.2)p.life-=sdt*.8;
+  if(p.y>h+60)p.life=0;
+ }
+ petals=petals.filter(p=>p.life>0);
+
+ // 蝶：目標へ向かいながら揺れて、曲線を描いて漂う
+ for(const r of respawns){r.t-=dt;if(r.t<=0)spawnButterfly(Math.random()<.5?-30:w+30,rand(.2,.8)*h,r.kind)}
+ respawns=respawns.filter(r=>r.t>0);
+ for(const b of butterflies){
+  b.born=Math.min(1,b.born+dt*.8);
+  b.retarget-=sdt;
+  if(b.retarget<=0||Math.hypot(b.tx-b.x,b.ty-b.y)<30){{let bx=rand(.08,.92)*w,by=rand(.1,.85)*h,bs=-1e9;
+   for(let k=0;k<8;k++){const cx=rand(.08,.92)*w,cy=rand(.1,.85)*h;let m=1e9;
+    for(const f of flowers){if(f.state==='rest')continue;m=Math.min(m,Math.hypot(f.sx*w-cx,f.sy*h-cy)-flowerR(f))}
+    if(m>bs){bs=m;bx=cx;by=cy} if(m>40*S)break}
+   b.tx=bx;b.ty=by}b.retarget=rand(2.5,5);if(Math.random()<.4)b.curl*=-1}
+  const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy)||1;
+  const v=30+mid*60+bass*20;
+  // 進行方向に垂直な揺れを加えて弧を描かせる
+  const px=-dy/d, py=dx/d, sway=Math.sin(simT*1.6+b.seed)*46*b.curl;
+  b.vx+=((dx/d*v+px*sway)-b.vx)*Math.min(1,sdt*1.3)+Math.sin(simT*3.1+b.seed)*22*sdt;
+  b.vy+=((dy/d*v+py*sway)-b.vy)*Math.min(1,sdt*1.3)+Math.cos(simT*2.3+b.seed)*18*sdt-bass*36*sdt;
+  // 咲いている花の上に長居しないよう、花の中心からゆるく離れる（線が重なってうるさくなるのを防ぐ）
+  for(const f of flowers){
+   if(f.state==='rest'||f.state==='wait')continue;
+   const fx=f.sx*w, fy=f.sy*h, R=flowerR(f)*1.05, ex=b.x-fx, ey=b.y-fy, ed=Math.hypot(ex,ey)||1;
+   if(ed<R){const k=(1-ed/R)*520*S; b.vx+=ex/ed*k*sdt; b.vy+=ey/ed*k*sdt;
+    if(ed<R*.7&&b.retarget>0.6){b.tx=fx+ex/ed*R*2.2; b.ty=fy+ey/ed*R*2.2; b.retarget=1.5}}
+  }
+  b.x+=b.vx*sdt;b.y+=b.vy*sdt;
+  if(b.x<-60)b.x=w+50;if(b.x>w+60)b.x=-50;if(b.y<-60)b.y=h+50;if(b.y>h+60)b.y=-50;
+  if(theme==='poinsettia'){   // 雪の結晶：ゆっくり回りながら、少しずつ落ちて漂う
+   b.spin=(b.spin||0)+(b.spinV||.3)*dt;
+   b.vy+=7*S*sdt;
+  }
+  const want=Math.atan2(b.vy,b.vx)+Math.PI/2;
+  let da=want-b.ang;da=Math.atan2(Math.sin(da),Math.cos(da));
+  b.ang+=da*Math.min(1,sdt*3);
+  b.flap+=dt*(b.fs*(.6+energy*1.0)+high*5);
+ }
+ if(high>.3&&high-prevHigh>.06&&butterflies.length<BFLY_MAX&&Math.random()<.5)spawnButterfly(rand(.1,.9)*w,h+30);
+ prevHigh=high;
+
+ // 霧（線の波紋と花粉）
+ for(const q of mist){
+  if(q.delay){q.delay-=dt;if(q.delay>0)continue;q.delay=0}
+  q.life-=dt*q.decay;
+  if(q.type==='ring'){q.r+=q.vr*dt;q.vr*=Math.pow(.45,dt)}
+  else{q.ph+=dt*q.sw;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=Math.pow(.25,dt);q.vy=q.vy*Math.pow(.25,dt)-5*S*dt;q.a+=dt*1.5}
+ }
+ mist=mist.filter(q=>q.life>0);
+}
+
+function drawFlowerV2(f){
+ if(f.state==='rest')return;
+ const {x,y,R}=flowerGeom(f);
+ const sway=Math.sin(simT*.6+f.seed)*.05+mid*Math.sin(simT*1.7+f.seed)*.1;
+ if(f.state==='wait'){
+  g.save();g.globalAlpha=.85*f.depth*themeFade;g.translate(x,y);g.rotate(sway);
+  drawBud(g,R,clamp(f.t/1.6,0,1),f);
+  g.restore();return;
+ }
+ const a=(f.state==='scatter'?f.alpha:1)*f.depth*themeFade;
+ if(a<=.01)return;
+ if(a>=.999){   // 不透明なら直接描いても同じ絵になる。画面大のレイヤー合成を省いて軽くする
+  g.save();g.translate(x,y);g.rotate(f.rot+sway);
+  drawLineFlower(g,f,R,f.open,1+f.pulse*.05+bass*.03);
+  g.restore();return;
+ }
+ ensureLayer();
+ const bx0=Math.max(0,Math.floor((x-R*1.35)*DPR)), by0=Math.max(0,Math.floor((y-R*1.35)*DPR));
+ const bx1=Math.min(layer.width,Math.ceil((x+R*1.35)*DPR)), by1=Math.min(layer.height,Math.ceil((y+R*1.35)*DPR));
+ lq.setTransform(1,0,0,1,0,0);lq.clearRect(bx0,by0,bx1-bx0,by1-by0);
+ lq.setTransform(DPR,0,0,DPR,0,0);
+ lq.save();lq.translate(x,y);lq.rotate(f.rot+sway);
+ drawLineFlower(lq,f,R,f.open,1+f.pulse*.05+bass*.03);
+ lq.restore();
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=a;if(bx1>bx0&&by1>by0)g.drawImage(layer,bx0,by0,bx1-bx0,by1-by0,bx0,by0,bx1-bx0,by1-by0);g.restore();
+ g.globalAlpha=1;
+}
+
+function render(){
+ g.drawImage(bg,0,0,w,h);
+ const order=flowers.slice().sort((a,b)=>a.i-b.i);
+ for(const f of order)drawFlowerV2(f);
+ // 散った花びら（線画）
+ for(const p of petals){
+  if(p.age<p.delay)continue;
+  const fl=Math.cos(p.flip), P=A_PAL[p.kind];
+  g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.scale(Math.abs(fl)*.7+.3,1);
+  g.globalAlpha=Math.pow(clamp(p.life,0,1),.7)*(fl<0?.75:1)*(.45+.55*p.depth)*themeFade;
+  if(theme==='poinsettia'){
+   bract(g,p.len,p.wid);
+   g.fillStyle='#0e1013';g.fill();
+   if(p.inner){g.fillStyle=POI.redTint;g.fill();g.strokeStyle=POI.red}else{g.fillStyle=POI.greenTint;g.fill();g.strokeStyle=POI.green}
+  }else if(theme==='sakura'){
+   petalSakura(g,p.len,p.wid);
+   g.fillStyle=SAK.base;g.fill();g.fillStyle=SAK.petalTint;g.fill();g.strokeStyle=SAK.petal;
+  }else{
+   if(p.kind===1)petalSakura(g,p.len,p.wid); else petalPointed(g,p.len,p.wid,0);
+   g.fillStyle=P.tint;g.fill();g.strokeStyle=P.line;
+  }
+  g.lineWidth=1.15*US;g.stroke();
+  g.restore();
+ }
+ g.globalAlpha=1;
+ for(const b of butterflies){g.globalAlpha=b.born*themeFade;if(theme==='poinsettia')drawSnowflake(b);else if(theme==='sakura')drawCabbage(b);else drawButterfly(b)}
+ g.globalAlpha=1;
+ // 霧
+ const cols=['#f3e9d6','#f2c3d0','#c9d6f2'];
+ g.lineCap='round';
+ for(const q of mist){
+  if(q.delay)continue;
+  const L=clamp(q.life,0,1), col=theme==='poinsettia'?ICE[q.kind]:theme==='sakura'?['#f7c9d6','#f6c3d2','#f9d6e0'][q.kind]:cols[q.kind];
+  g.strokeStyle=col;g.fillStyle=col;
+  if(q.type==='ring'){
+   g.globalAlpha=L*.75*themeFade;g.lineWidth=q.lw*US*1.3;
+   g.beginPath();g.arc(q.x,q.y,q.r,0,TAU);g.stroke();
+  }else if(q.type==='dash'){
+   g.globalAlpha=L*.9*themeFade;g.lineWidth=.9*US*1.3;
+   const l=q.len*(.5+.5*L);
+   g.beginPath();g.moveTo(q.x-Math.cos(q.a)*l/2,q.y-Math.sin(q.a)*l/2);g.lineTo(q.x+Math.cos(q.a)*l/2,q.y+Math.sin(q.a)*l/2);g.stroke();
+  }else{
+   g.globalAlpha=L*.85*themeFade;g.beginPath();g.arc(q.x,q.y,Math.max(.7,1.3*S)*(.6+.4*L),0,TAU);g.fill();
+  }
+ }
+ g.globalAlpha=1;
+ // 上下の陰影（控えめに）
+ let shade=g.createLinearGradient(0,0,0,h);shade.addColorStop(0,'#0005');shade.addColorStop(.18,'#0000');shade.addColorStop(.88,'#0000');shade.addColorStop(1,'#0005');
+ g.fillStyle=shade;g.fillRect(0,0,w,h);
+}
+
+for(let i=0;i<4;i++)spawnButterfly();
+for(const b of butterflies)initSpin(b);
+document.querySelectorAll('#themes button').forEach(btn=>{btn.addEventListener('click',e=>{e.stopPropagation();requestTheme(btn.dataset.theme)})});
+syncThemeUI();
+window.__hanaTheme={get:()=>({theme,themeTo,themeFade}),set:t=>requestTheme(t)};
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+ update(dt);render();
+ if(track&&renderClock===null){seek.value=player.currentTime;$('time').textContent=clock(player.currentTime)+' / '+clock(track.duration)}
+ if(renderClock===null)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* --- タップ：蝶なら霧散、それ以外は操作パネルの表示切り替え --- */
+c.addEventListener('click',e=>{
+ const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ let hit=null,best=1e9;
+ for(const b of butterflies){const d=Math.hypot(b.x-x,b.y-y),rad=Math.max(34,40*b.s*S);if(d<rad&&d<best){best=d;hit=b}}
+ if(hit){dissolve(hit);return}
+ document.body.classList.toggle('hide');
+});
+
+/* 動画書き出し用：外から1コマずつ進める */
+window.__hana={
+ setClock(t){renderClock=t},
+ step(dt){update(dt);render()},
+ butterflies:()=>butterflies.map(b=>({x:b.x,y:b.y})),
+ flowers:()=>flowers.map(f=>({s:f.state,x:+f.sx.toFixed(2),y:+f.sy.toFixed(2),d:+f.depth.toFixed(2)})),
+ dissolveAt(i){if(butterflies[i])dissolve(butterflies[i])},
+ stats:()=>({flowers:flowers.map(f=>f.state),petals:petals.length,butterflies:butterflies.length,mist:mist.length})
+};
+
+</script></html>
